@@ -1,0 +1,14 @@
+# Mob — dependencias de la lectura asistida (red de tumores cerebrales)
+#
+# Van aparte a propósito: son ~250 MB y el backend arranca sin ellas. Si no
+# están instaladas, `mob/ia_tumores.py` responde "modelo no disponible" y la
+# subida de estudios sigue funcionando (el archivo se guarda igual).
+#
+# Instalación con ruedas de CPU (mucho más livianas que las de CUDA):
+#
+#     pip install -r requirements-ia.txt \
+#         --index-url https://download.pytorch.org/whl/cpu
+#
+torch==2.13.0
+torchvision==0.28.0
+pillow==12.2.0

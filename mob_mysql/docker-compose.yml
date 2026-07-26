@@ -1,0 +1,41 @@
+# =============================================================================
+#  Mob — MySQL local para desarrollo
+#  ⚠️  ARCHIVO GENERADO POR CLAUDE (no existía en el repo). Reconciliar con el
+#      docker-compose.yml real del equipo si lo hay.
+#
+#  Arranque:  docker compose -f mob_mysql/docker-compose.yml up -d
+#  init.sql se ejecuta SOLO la primera vez (volumen vacío). Para reaplicarlo:
+#      docker compose -f mob_mysql/docker-compose.yml down -v && ... up -d
+# =============================================================================
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mob_mysql
+    restart: unless-stopped
+    # Credenciales de DESARROLLO LOCAL, leídas de mob_mysql/.env
+    # En producción se inyectan por el gestor de secretos, nunca por archivo.
+    env_file:
+      - .env
+    environment:
+      MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:-rootlocal}"
+      MYSQL_DATABASE: "${DB_NAME:-mob}"
+      MYSQL_USER: "${DB_USER:-mob_user}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:-mob_local}"
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mob_mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_ROOT_PASSWORD:-rootlocal}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  mob_mysql_data:

@@ -1,0 +1,35 @@
+# Secretos — NUNCA commitear
+.env
+mob_mysql/.env
+*.env
+!*.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Datos generados
+casos.csv
+*.sqlite3
+
+# Binarios locales de túnel
+ngrok
+cloudflared
+
+# Pesos de la red de tumores (~43 MB). Se distribuyen aparte; ver README.
+modelo_tumores/pesos/*.pth
+
+# Video fuente del logo (el asset final vive en frontend/public/).
+WhatsApp Video*.mp4
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Scrapes / datasets locales fuera del árbol versionado
+ONCOLOGY-DATA/
+brain-tumor-classifier-garbanzo-main/

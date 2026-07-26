@@ -1,0 +1,1444 @@
+/*
+ * Mob — interfaz paciente / médico.
+ * Tipografía: Fraunces (marca) + Manrope (UI).
+ *
+ * PALETA
+ *   Negro   → la estructura, el chasis de la aplicación.
+ *   Morado  → la IA y los datos. Se reserva para lo que el modelo aporta y
+ *             para la acción principal; si se usa de adorno pierde el
+ *             significado.
+ *   Blanco  → la claridad clínica: texto, datos duros, lo que el médico lee.
+ *
+ * Los tres tomados del logo (`public/logo-mob-alfa.png`): morado #7854D8,
+ * brillo #C078F0, fondo #1A1E22.
+ */
+
+:root {
+  --negro: #0b0d11;
+  --fondo: #0e1016;
+  --fondo-profundo: #080a0e;
+  --superficie: #14171f;
+  --superficie-alta: #1b1f2a;
+  --texto: #f2f4f8;
+  --texto-suave: #99a1b3;
+  --borde: #262b38;
+  --borde-fuerte: #333a4b;
+
+  --morado: #7854d8;
+  --morado-claro: #a98bff;
+  --morado-brillo: #c078f0;
+  --morado-tenue: rgba(120, 84, 216, 0.16);
+
+  /* Nombres heredados: el resto de la hoja los usa por todos lados. */
+  --acento: var(--morado);
+  --acento-2: var(--morado-claro);
+  --acento-suave: var(--morado-tenue);
+  --marca: var(--morado-claro);
+
+  --error: #ff8674;
+  --error-fondo: rgba(255, 134, 116, 0.12);
+  --ok: #5ce0a8;
+  --ok-fondo: rgba(92, 224, 168, 0.12);
+  --aviso: #f0c674;
+  --aviso-fondo: rgba(240, 198, 116, 0.12);
+
+  --radio: 14px;
+  --sombra: 0 18px 50px rgba(0, 0, 0, 0.5);
+  --fuente-ui: 'Manrope', system-ui, sans-serif;
+  --fuente-marca: 'Fraunces', Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--texto);
+  font-family: var(--fuente-ui);
+  line-height: 1.55;
+  font-size: 16px;
+  /* El morado aparece como halo, no como fondo: mantiene el chasis negro. */
+  background:
+    radial-gradient(
+      1100px 620px at 12% -12%,
+      rgba(120, 84, 216, 0.18) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 520px at 100% 0%,
+      rgba(192, 120, 240, 0.1) 0%,
+      transparent 55%
+    ),
+    var(--fondo);
+  background-attachment: fixed;
+}
+
+a {
+  color: var(--morado-claro);
+}
+
+::selection {
+  background: var(--morado);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--morado-claro);
+  outline-offset: 2px;
+}
+
+.shell {
+  min-height: 100vh;
+}
+
+/* --- Landing ------------------------------------------------------------- */
+
+.landing {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 3rem;
+  position: relative;
+}
+
+.landing-fondo {
+  position: absolute;
+  inset: 1rem;
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      680px 420px at 78% 18%,
+      rgba(120, 84, 216, 0.32) 0%,
+      transparent 65%
+    ),
+    linear-gradient(150deg, #14151f 0%, var(--negro) 60%);
+  border: 1px solid var(--borde);
+  z-index: 0;
+  min-height: 460px;
+  overflow: hidden;
+}
+
+.landing-hero {
+  position: relative;
+  z-index: 1;
+  padding: 3.5rem 2rem 2.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2rem;
+  align-items: center;
+}
+
+.landing-texto {
+  max-width: 34rem;
+}
+
+/* La animación de marca: decorativa, así que no roba foco ni lectura. */
+.landing-marca-video {
+  width: clamp(180px, 26vw, 300px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 46px rgba(120, 84, 216, 0.4));
+  pointer-events: none;
+}
+
+.marca {
+  font-family: var(--fuente-marca);
+  font-size: clamp(2.8rem, 8vw, 4.5rem);
+  font-weight: 650;
+  margin: 0;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  background: linear-gradient(120deg, #fff 30%, var(--morado-claro) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.landing-hero h1 {
+  font-family: var(--fuente-marca);
+  font-weight: 500;
+  font-size: clamp(1.45rem, 3.5vw, 2.1rem);
+  line-height: 1.25;
+  margin: 1rem 0 0.75rem;
+  max-width: 18ch;
+  color: var(--texto);
+}
+
+.lead {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 1.05rem;
+  max-width: 42ch;
+}
+
+.landing-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.link-bot {
+  display: inline-block;
+  margin-top: 1.25rem;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 860px) {
+  .landing-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-marca-video {
+    justify-self: center;
+  }
+}
+
+.landing-pasos {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.landing-pasos article {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 1.25rem;
+  box-shadow: var(--sombra);
+}
+
+.landing-pasos span {
+  font-family: var(--fuente-marca);
+  color: var(--acento-2);
+  font-size: 1.4rem;
+}
+
+.landing-pasos h2 {
+  font-size: 1.05rem;
+  margin: 0.4rem 0;
+}
+
+.landing-pasos p {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+}
+
+.landing-pie {
+  position: relative;
+  z-index: 1;
+  margin-top: 2rem;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 800px) {
+  .landing-pasos {
+    grid-template-columns: 1fr;
+  }
+  .landing-fondo {
+    min-height: 520px;
+  }
+}
+
+/* --- Botones ------------------------------------------------------------- */
+
+.btn,
+button,
+a.boton-enlace {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.75rem 1.2rem;
+  border-radius: 10px;
+  border: 1px solid var(--morado);
+  background: var(--morado);
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  text-align: center;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+.btn:hover,
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 26px rgba(120, 84, 216, 0.35);
+}
+
+button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn.primario {
+  background: linear-gradient(135deg, var(--morado), var(--morado-brillo));
+  border-color: transparent;
+  color: #fff;
+}
+
+/* Secundarios: sin relleno morado, para que el morado siga señalando "la
+   acción principal" y no se diluya. */
+.btn.fantasma,
+button.secundario,
+a.boton-enlace.secundario {
+  background: transparent;
+  color: var(--morado-claro);
+  border-color: var(--borde-fuerte);
+}
+
+.btn.fantasma:hover,
+button.secundario:hover:not(:disabled) {
+  background: var(--morado-tenue);
+  border-color: var(--morado);
+  box-shadow: none;
+}
+
+.btn.chico,
+button.chico {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.88rem;
+}
+
+/* --- Auth / paneles ------------------------------------------------------ */
+
+.auth-pagina,
+.panel-pagina {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.auth-tarjeta,
+.bloque,
+.avance-hero,
+.hospital-item,
+.caso-item {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 1.35rem 1.4rem;
+  box-shadow: var(--sombra);
+}
+
+.auth-tarjeta h1,
+.panel-pagina h1 {
+  font-family: var(--fuente-marca);
+  font-weight: 550;
+  margin: 0.2rem 0 0.5rem;
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--morado-claro);
+  margin: 0;
+}
+
+.ayuda {
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.volver {
+  display: inline-block;
+  margin-bottom: 1rem;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1.25rem 0 1rem;
+}
+
+.tabs button {
+  flex: 1;
+  background: transparent;
+  color: var(--texto-suave);
+  border-color: var(--borde);
+}
+
+.tabs button.activo {
+  background: var(--acento-suave);
+  color: var(--acento);
+  border-color: var(--acento);
+}
+
+.form-auth {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.form-auth label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.form-auth input,
+.form-auth select,
+.form-auth textarea,
+input,
+textarea,
+select {
+  font: inherit;
+  font-weight: 400;
+  color: var(--texto);
+  background: var(--negro);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  width: 100%;
+}
+
+.form-auth textarea,
+textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.fila {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.fila label {
+  flex: 1 1 180px;
+}
+
+.error {
+  color: var(--error);
+  background: var(--error-fondo);
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  margin: 0;
+}
+
+.ok-msg {
+  color: var(--ok);
+  background: var(--ok-fondo);
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+}
+
+.panel-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.marca-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-decoration: none;
+  color: var(--texto);
+  margin-bottom: 0.65rem;
+}
+
+.marca-inline img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 14px rgba(120, 84, 216, 0.35));
+}
+
+.marca-inline.chica img {
+  width: 36px;
+  height: 36px;
+}
+
+.marca-inline span {
+  font-family: var(--fuente-marca);
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  background: linear-gradient(120deg, #fff 30%, var(--morado-claro) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.avance-hero {
+  margin-bottom: 1.25rem;
+}
+
+.avance-hero h2 {
+  font-family: var(--fuente-marca);
+  font-weight: 500;
+  font-size: 1.35rem;
+  margin: 0.4rem 0 1rem;
+}
+
+.pill-espera {
+  display: inline-block;
+  background: var(--acento-suave);
+  color: var(--acento);
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.timeline li {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  gap: 0.85rem;
+  padding: 0.85rem 0;
+  border-left: 2px solid var(--borde);
+  margin-left: 0.45rem;
+  padding-left: 1rem;
+  position: relative;
+}
+
+.tl-punto {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--borde);
+  position: absolute;
+  left: -0.42rem;
+  top: 1.15rem;
+}
+
+/* En pantallas anchas el recorrido se lee de izquierda a derecha. */
+@media (min-width: 860px) {
+  .timeline {
+    flex-direction: row;
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+    padding: 1.25rem 1rem 1.1rem;
+  }
+
+  .timeline li {
+    flex: 1;
+    display: block;
+    border-left: 0;
+    margin-left: 0;
+    padding: 1.35rem 0.6rem 0;
+    text-align: center;
+  }
+
+  .timeline li::before {
+    content: '';
+    position: absolute;
+    top: 0.55rem;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--borde);
+  }
+
+  .timeline li:first-child::before {
+    left: 50%;
+  }
+  .timeline li:last-child::before {
+    right: 50%;
+  }
+  .timeline li.tl-hecho::before {
+    background: var(--acento-2);
+  }
+
+  .tl-punto {
+    left: 50%;
+    top: 0.2rem;
+    transform: translateX(-50%);
+  }
+
+  .timeline p {
+    font-size: 0.82rem;
+  }
+}
+
+.tl-hecho .tl-punto {
+  background: var(--acento-2);
+}
+.tl-actual .tl-punto {
+  background: var(--acento);
+  box-shadow: 0 0 0 4px var(--acento-suave);
+}
+.tl-actual strong {
+  color: var(--acento);
+}
+.tl-pendiente {
+  opacity: 0.55;
+}
+
+.timeline strong {
+  display: block;
+}
+.timeline p {
+  margin: 0.15rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-weight: 600;
+}
+
+.lista-hospitales,
+.lista-casos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.hospital-item h2,
+.caso-item h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.hospital-item p,
+.caso-item p {
+  margin: 0.15rem 0;
+  color: var(--texto-suave);
+}
+
+.lista-codigos {
+  padding-left: 1.1rem;
+  color: var(--texto-suave);
+}
+
+.lista-codigos code {
+  font-weight: 700;
+  color: var(--acento);
+}
+
+.estado-visita.validada {
+  color: var(--ok);
+}
+.estado-visita.rechazada {
+  color: var(--error);
+}
+
+.bloque {
+  margin: 1rem 0;
+}
+
+.bloque h2,
+.bloque h3 {
+  font-family: var(--fuente-marca);
+  font-weight: 550;
+  margin: 0 0 0.6rem;
+}
+
+.pasos-medico {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.pasos-medico li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 0.75rem;
+}
+
+.pasos-medico span {
+  font-family: var(--fuente-marca);
+  color: var(--acento-2);
+  font-size: 1.2rem;
+}
+
+.pasos-medico p {
+  margin: 0.2rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+}
+
+.caso-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.meta-caso {
+  font-size: 0.88rem !important;
+}
+
+.proximo ul {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+/* El portal médico es el mismo sistema, un punto más frío: distingue el
+   contexto sin inventar una segunda paleta. */
+.medico-tema .eyebrow {
+  color: var(--morado-brillo);
+}
+
+.medico-tema .btn.primario,
+.medico-tema button[type='submit'] {
+  background: linear-gradient(135deg, #5b3fb5, var(--morado));
+  border-color: transparent;
+}
+
+.barra-progreso {
+  height: 4px;
+  background: var(--borde);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.75rem 0 1rem;
+}
+
+.barra-progreso-relleno {
+  height: 100%;
+  background: var(--acento-2);
+}
+
+.pregunta {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.botones-respuesta {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+
+.botones-respuesta button {
+  flex: 1 1 6rem;
+}
+
+.mensaje {
+  white-space: pre-wrap;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 1.1rem;
+  margin: 1rem 0;
+  box-shadow: var(--sombra);
+}
+
+/* --- Layout ancho y grillas --------------------------------------------- */
+
+.panel-pagina.ancho {
+  max-width: 1060px;
+}
+
+.acciones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.grid-bloques {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.grid-bloques .bloque {
+  margin: 0;
+}
+
+/* --- Selección de hospital ----------------------------------------------- */
+
+.grid-hospitales {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.9rem;
+  margin: 1.25rem 0 6rem;
+}
+
+.carta-hospital {
+  position: relative;
+  text-align: left;
+  font: inherit;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1.5px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 1.1rem 1.15rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.carta-hospital:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--acento-2);
+  box-shadow: var(--sombra);
+}
+
+.carta-hospital.activa {
+  border-color: var(--morado);
+  background: var(--morado-tenue);
+  box-shadow: 0 0 0 3px rgba(120, 84, 216, 0.28);
+}
+
+.carta-hospital:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.carta-hospital h2 {
+  font-size: 1.02rem;
+  margin: 0 2rem 0.35rem 0;
+  line-height: 1.3;
+}
+
+.carta-hospital .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.6rem;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--morado-claro);
+  background: var(--morado-tenue);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+}
+
+.tag.suave {
+  color: var(--texto-suave);
+  background: transparent;
+}
+
+.tag.aviso {
+  color: var(--aviso);
+  background: var(--aviso-fondo);
+  border-color: rgba(240, 198, 116, 0.35);
+}
+
+.carta-hospital .dato {
+  margin: 0 0 0.6rem;
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+}
+
+.carta-hospital dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0 0 0.65rem;
+}
+
+.carta-hospital dt {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--texto-suave);
+}
+
+.carta-hospital dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.carta-hospital small {
+  color: var(--texto-suave);
+  font-size: 0.72rem;
+}
+
+.carta-check {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--borde-fuerte);
+  background: var(--negro);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.carta-hospital.activa .carta-check {
+  background: var(--acento);
+  border-color: var(--acento);
+}
+
+.barra-accion {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  width: min(940px, calc(100% - 2rem));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  padding: 0.7rem 0.75rem 0.7rem 1.35rem;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+.barra-accion p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+/* --- Cita ---------------------------------------------------------------- */
+
+.exito-cita {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 2rem 1.75rem;
+  text-align: center;
+}
+
+.exito-marca {
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto 0.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ok-fondo);
+  color: var(--ok);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.lead-oscuro {
+  font-size: 1.02rem;
+  color: var(--texto);
+  max-width: 46ch;
+  margin: 0.4rem auto 1.25rem;
+}
+
+.cita-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.9rem;
+  text-align: left;
+  background: var(--acento-suave);
+  border-radius: var(--radio);
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.cita-resumen span {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--acento);
+}
+
+.cita-resumen strong {
+  font-size: 0.95rem;
+}
+
+.exito-cita .acciones-fila {
+  justify-content: center;
+}
+
+.tarjeta-cita {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: center;
+  background: var(--superficie);
+  border: 1.5px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 1.25rem 1.4rem;
+  margin: 1rem 0;
+}
+
+.tarjeta-cita.firme {
+  border-color: var(--ok);
+}
+
+.cita-hora {
+  display: grid;
+  place-items: center;
+  min-width: 6.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radio);
+  background: var(--acento);
+  color: #fff;
+}
+
+.cita-hora strong {
+  font-size: 1.5rem;
+  font-family: var(--fuente-marca);
+  line-height: 1;
+}
+
+.cita-hora span {
+  font-size: 0.78rem;
+  opacity: 0.85;
+  margin-top: 0.25rem;
+}
+
+.cita-hora.chica {
+  min-width: 4.5rem;
+  padding: 0.55rem 0.6rem;
+}
+
+.cita-hora.chica strong {
+  font-size: 1.1rem;
+}
+
+.cita-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem 1.25rem;
+  flex: 1;
+}
+
+.cita-datos p {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.cita-datos span {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--texto-suave);
+}
+
+.grid-sellos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.sello {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio);
+  padding: 0.85rem 1rem;
+  color: var(--texto-suave);
+}
+
+.sello span {
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fondo-profundo);
+  font-weight: 700;
+}
+
+.sello p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.sello.ok {
+  border-style: solid;
+  border-color: var(--ok);
+  background: var(--ok-fondo);
+  color: var(--ok);
+}
+
+.sello.ok span {
+  background: var(--ok);
+  /* El verde de éxito es claro en dark mode: el tilde va en negro. */
+  color: var(--negro);
+}
+
+.bloque-ok {
+  background: var(--ok-fondo);
+  border: 1px solid var(--ok);
+  border-radius: var(--radio);
+  padding: 1.1rem 1.25rem;
+  margin-top: 1rem;
+}
+
+.bloque-ok p {
+  margin: 0 0 0.85rem;
+  color: var(--ok);
+}
+
+.cita-linea strong {
+  display: block;
+  font-size: 1.05rem;
+}
+
+.cita-linea span {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.confirmaciones {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.confirmaciones .ok {
+  color: var(--ok);
+}
+
+.grid-citas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.cita-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.9rem;
+  align-items: center;
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 0.9rem 1rem;
+}
+
+.cita-item h3 {
+  margin: 0 0 0.15rem;
+  font-size: 1rem;
+}
+
+.cita-item p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+.cita-item button {
+  grid-column: 1 / -1;
+}
+
+/* Casos del panel médico: en grilla, no una columna infinita. */
+.lista-casos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0.85rem;
+}
+
+.caso-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+/* --- Estudios de imagen y lectura asistida ------------------------------- */
+
+.lista-plantel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista-plantel li + li {
+  margin-top: 2px;
+}
+
+/* Código de asistencia: el médico lo dicta o lo copia, así que se prioriza
+   que sea legible de un vistazo y sin ambigüedad entre caracteres. */
+.codigo-asistencia {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+}
+
+.codigo-asistencia span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-suave);
+}
+
+.codigo-asistencia code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  padding: 3px 10px;
+  border-radius: 7px;
+  color: var(--morado-claro);
+  background: var(--morado-tenue);
+  border: 1px dashed var(--morado);
+}
+
+.campo-codigo {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.2rem;
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.lista-evaluaciones {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.lista-evaluaciones li {
+  padding: 10px 12px;
+  border-left: 3px solid var(--acento);
+  background: var(--superficie-alta);
+  border-radius: 0 8px 8px 0;
+}
+
+.lista-evaluaciones strong {
+  display: block;
+}
+
+.estado-modelo {
+  font-size: 0.88rem;
+  border-radius: var(--radio);
+  padding: 0.65rem 0.9rem;
+  margin: 0.75rem 0;
+}
+
+.estado-modelo.ok {
+  background: var(--ok-fondo);
+  color: var(--ok);
+}
+
+.estado-modelo.off {
+  background: var(--error-fondo);
+  color: var(--error);
+}
+
+.form-subida button[type='submit'] {
+  margin-top: 0.75rem;
+}
+
+.form-subida input[type='file'] {
+  padding: 0.5rem;
+  background: var(--negro);
+}
+
+.estudio-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.vista-estudio {
+  width: 100%;
+  border-radius: var(--radio);
+  border: 1px solid var(--borde);
+  background: #0d1418;
+  display: block;
+}
+
+.vista-estudio.vacia {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: var(--texto-suave);
+  background: var(--fondo-profundo);
+  font-size: 0.85rem;
+}
+
+.pastilla-prioridad {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  margin: 0.35rem 0;
+  background: var(--fondo-profundo);
+  color: var(--texto-suave);
+}
+
+.pastilla-prioridad.prioritario {
+  background: var(--error-fondo);
+  color: var(--error);
+}
+
+.pastilla-prioridad.revisar {
+  background: var(--aviso-fondo);
+  color: var(--aviso);
+}
+
+.pastilla-prioridad.sin_hallazgo {
+  background: var(--ok-fondo);
+  color: var(--ok);
+}
+
+.lectura-clase {
+  font-weight: 600;
+  margin: 0.15rem 0 0.75rem;
+}
+
+.barras-prob {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.barras-prob li {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr 3.2rem;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+}
+
+.barras-prob li.destacada {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.barra-pista {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--fondo-profundo);
+  overflow: hidden;
+}
+
+.barra-relleno {
+  display: block;
+  height: 100%;
+  background: var(--borde);
+}
+
+.destacada .barra-relleno {
+  background: var(--acento-2);
+}
+
+.barra-valor {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.aviso-ia {
+  font-size: 0.84rem;
+  background: var(--aviso-fondo);
+  color: var(--aviso);
+  border-left: 3px solid rgba(240, 198, 116, 0.5);
+  border-radius: 0 8px 8px 0;
+  padding: 0.6rem 0.8rem;
+  margin: 0.5rem 0;
+}
+
+.form-veredicto {
+  border-top: 1px dashed var(--borde);
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.form-veredicto label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  flex: 1 1 200px;
+}
+
+.form-veredicto textarea {
+  min-height: 4.5rem;
+}
+
+.form-veredicto button {
+  align-self: flex-start;
+}
+
+.acciones-caso {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .estudio-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .barra-accion {
+    border-radius: var(--radio);
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.9rem 1rem;
+    text-align: center;
+  }
+}
