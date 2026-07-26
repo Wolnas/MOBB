@@ -333,6 +333,22 @@ quedan filas en `NULL`.
 
 ---
 
+## UI (dark mode)
+
+Paleta tomada del logo del video de marca:
+
+- **Negro** (`#0e1016`): estructura de la app
+- **Morado** (`#7854D8` / `#C078F0`): IA y acción principal
+- **Blanco**: texto y datos clínicos
+
+Assets en `frontend/public/` (`logo-mob-alfa.png`, `marca-mob.mp4`). Para regenerarlos desde el video fuente:
+
+```bash
+PYTHONPATH=. python scripts/extraer_logo.py
+```
+
+---
+
 ## De la cita a la lectura: el código de asistencia
 
 El tramo entre "el hospital confirma" y "el caso llega al médico" lo sostiene un
