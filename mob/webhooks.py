@@ -58,8 +58,9 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["webhooks"])
 
-#: Ruta del webhook. Se expone en `mob.main.RUTAS_PUBLICAS`.
+#: Rutas de webhook. Se exponen en `mob.main.RUTAS_PUBLICAS`.
 RUTA_WEBHOOK = "/webhook/zavu"
+RUTA_WEBHOOK_TELEGRAM = "/webhook/telegram"
 
 #: Canales que el sistema sabe manejar; el resto se marca como "otro".
 CANALES_SOPORTADOS = ("telegram", "whatsapp")
@@ -205,10 +206,6 @@ async def recibir_mensaje(
     Responde 200 rápido y sin procesar de más: los proveedores de mensajería
     reintentan y luego deshabilitan los webhooks que tardan o fallan.
 
-    ⚠️  ESTADO ACTUAL: valida, registra y confirma. Todavía NO enruta el mensaje
-    al flujo de triage — eso significaría sostener una conversación por
-    WhatsApp, con su propia máquina de estados, y es un paso aparte.
-
     Returns:
         `{"recibido": True, ...}` con lo que se pudo identificar.
 
@@ -301,6 +298,98 @@ async def recibir_mensaje(
     return {
         "recibido": True,
         "evento": evento,
+        "estado": respuesta.estado,
+        "paciente_id": respuesta.paciente_id,
+        "caso_id": respuesta.caso_id,
+        "respondido": entregado,
+        "procesado": True,
+    }
+
+
+@router.post(RUTA_WEBHOOK_TELEGRAM)
+async def recibir_telegram(
+    peticion: Request,
+    sesion: Session = Depends(obtener_sesion),
+    x_telegram_bot_api_secret_token: Optional[str] = Header(None),
+) -> Dict[str, Any]:
+    """Webhook de la Bot API de Telegram (`Update`).
+
+    Contrato documentado: https://core.telegram.org/bots/api#update
+    Si `TELEGRAM_WEBHOOK_SECRET` está seteado, Telegram lo manda en
+    `X-Telegram-Bot-Api-Secret-Token` y lo exigimos.
+    """
+    config = obtener_config().telegram
+    if not config.habilitado:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="TELEGRAM_BOT_TOKEN no configurado.",
+        )
+
+    if config.webhook_secret:
+        if not x_telegram_bot_api_secret_token or not hmac.compare_digest(
+            x_telegram_bot_api_secret_token, config.webhook_secret
+        ):
+            raise HTTPException(
+                status.HTTP_401_UNAUTHORIZED, detail="Secret token inválido."
+            )
+
+    try:
+        datos = await peticion.json()
+    except Exception:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Cuerpo JSON inválido."
+        )
+
+    mensaje = datos.get("message") or datos.get("edited_message") or {}
+    chat = mensaje.get("chat") or {}
+    canal_id = str(chat.get("id") or "")
+    texto = (mensaje.get("text") or "").strip()
+
+    logger.info(
+        "Webhook Telegram | update=%s | chat=%s | %d caracteres",
+        datos.get("update_id"),
+        _enmascarar(canal_id),
+        len(texto),
+    )
+
+    if not canal_id:
+        return {"ok": True, "procesado": False, "motivo": "sin chat_id"}
+
+    # Stickers / fotos sin caption: no avanzan la máquina de estados.
+    if not texto:
+        try:
+            obtener_cliente().enviar(
+                telefono=canal_id,
+                mensaje=(
+                    "Por ahora sólo leo texto. Escribí tu número de teléfono "
+                    "o `nueva` para reiniciar."
+                ),
+                canal="telegram",
+            )
+        except Exception:  # noqa: BLE001
+            logger.exception("No se pudo avisar que falta texto.")
+        return {"ok": True, "procesado": False, "motivo": "sin texto"}
+
+    respuesta = procesar_mensaje_entrante(
+        sesion=sesion, canal="telegram", canal_id=canal_id, texto=texto
+    )
+
+    entregado = False
+    if respuesta.texto:
+        try:
+            obtener_cliente().enviar(
+                telefono=respuesta.canal_id,
+                mensaje=respuesta.texto,
+                canal="telegram",
+            )
+            entregado = True
+        except Exception:  # noqa: BLE001
+            logger.exception(
+                "No se pudo responder por Telegram; el estado quedó guardado."
+            )
+
+    return {
+        "ok": True,
         "estado": respuesta.estado,
         "paciente_id": respuesta.paciente_id,
         "caso_id": respuesta.caso_id,

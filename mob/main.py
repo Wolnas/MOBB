@@ -51,7 +51,11 @@ from mob.triage_service import (
     obtener_paciente,
 )
 from mob.validaciones import es_movil
-from mob.webhooks import RUTA_WEBHOOK, router as router_webhooks
+from mob.webhooks import (
+    RUTA_WEBHOOK,
+    RUTA_WEBHOOK_TELEGRAM,
+    router as router_webhooks,
+)
 from mob.panel import router as router_panel
 
 logger = logging.getLogger(__name__)
@@ -123,7 +127,7 @@ app.add_middleware(
 HOSTS_LOCALES = {"localhost", "127.0.0.1", "0.0.0.0", "[::1]", "testserver"}
 
 #: Rutas accesibles desde fuera de la máquina.
-RUTAS_PUBLICAS = {RUTA_WEBHOOK, "/salud"}
+RUTAS_PUBLICAS = {RUTA_WEBHOOK, RUTA_WEBHOOK_TELEGRAM, "/salud"}
 
 
 @app.middleware("http")

@@ -111,7 +111,26 @@ cd frontend && npm install && npm run dev
 - API docs: <http://localhost:8000/docs>
 - Salud: `curl http://localhost:8000/salud`
 
-Sin `ZAVU_API_KEY` los mensajes se escriben al log (modo demo).
+Sin `TELEGRAM_BOT_TOKEN` ni `ZAVU_API_KEY` los mensajes se escriben al log
+(modo demo).
+
+### Telegram en producción (Modal)
+
+El bot `@Mobb29_bot` usa la **Bot API oficial** (`/webhook/telegram`), no Zavu.
+Guía completa: [`deploy/README.md`](deploy/README.md).
+
+```bash
+# 1) MySQL remoto + migraciones
+PYTHONPATH=. python scripts/aplicar_migraciones_remotas.py --seed
+
+# 2) Secretos en Modal + deploy
+modal setup
+modal secret create mobb-env DB_HOST=... TELEGRAM_BOT_TOKEN=... # ver deploy/README.md
+modal deploy deploy/modal_app.py
+
+# 3) Registrar webhook
+PYTHONPATH=. python scripts/configurar_webhook_telegram.py https://….modal.run
+```
 
 ---
 

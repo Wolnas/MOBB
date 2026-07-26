@@ -879,6 +879,57 @@ def test_webhook_con_firma_valida_acepta(cliente, monkeypatch):
         modulo_config.obtener_config.cache_clear()
 
 
+def test_webhook_telegram_exige_token_configurado(cliente, monkeypatch):
+    from mob import config as modulo_config
+    from mob.zavu_client import obtener_cliente
+
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    modulo_config.obtener_config.cache_clear()
+    obtener_cliente(forzar_nuevo=True)
+    try:
+        r = cliente.post(
+            "/webhook/telegram",
+            json={"update_id": 1, "message": {"chat": {"id": 99}, "text": "hola"}},
+        )
+        assert r.status_code == 503
+    finally:
+        modulo_config.obtener_config.cache_clear()
+        obtener_cliente(forzar_nuevo=True)
+
+
+def test_webhook_telegram_procesa_update(cliente, monkeypatch):
+    from mob import config as modulo_config
+    from mob.zavu_client import ClienteDemo, obtener_cliente
+
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:ABC")
+    monkeypatch.delenv("TELEGRAM_WEBHOOK_SECRET", raising=False)
+    modulo_config.obtener_config.cache_clear()
+    demo = ClienteDemo()
+    monkeypatch.setattr("mob.webhooks.obtener_cliente", lambda: demo)
+    obtener_cliente(forzar_nuevo=True)
+    try:
+        r = cliente.post(
+            "/webhook/telegram",
+            json={
+                "update_id": 7,
+                "message": {
+                    "message_id": 1,
+                    "chat": {"id": 424242},
+                    "text": "hola",
+                },
+            },
+        )
+        assert r.status_code == 200
+        cuerpo = r.json()
+        assert cuerpo["ok"] is True
+        assert cuerpo["procesado"] is True
+        assert demo.enviados, "debió responder por el cliente"
+        assert demo.enviados[0][0] == "424242"
+    finally:
+        modulo_config.obtener_config.cache_clear()
+        obtener_cliente(forzar_nuevo=True)
+
+
 def test_webhook_con_firma_invalida_da_401(cliente, monkeypatch):
     from mob import config as modulo_config
 

@@ -126,11 +126,33 @@ class ConfigZavu:
 
 
 @dataclass(frozen=True)
+class ConfigTelegram:
+    """Bot API oficial. Preferida sobre Zavu para Mobb29_bot."""
+
+    bot_token: str = ""
+    #: Cabecera X-Telegram-Bot-Api-Secret-Token al registrar el webhook.
+    webhook_secret: str = ""
+    timeout: float = 10.0
+
+    @property
+    def habilitado(self) -> bool:
+        return bool(self.bot_token.strip())
+
+    def __repr__(self) -> str:
+        tok = "configurado" if self.habilitado else "AUSENTE"
+        sec = "configurado" if self.webhook_secret else "AUSENTE"
+        return f"ConfigTelegram(bot_token={tok}, webhook_secret={sec})"
+
+
+@dataclass(frozen=True)
 class Config:
     """Configuración completa de la aplicación."""
 
     bd: ConfigBD
     zavu: ConfigZavu
+    telegram: ConfigTelegram
+    #: Nombre de la base del portal médico (misma instancia MySQL).
+    db_name_medicos: str
     entorno: str
     log_level: str
 
@@ -184,9 +206,16 @@ def obtener_config() -> Config:
         timeout=float(_entero("ZAVU_TIMEOUT_SEGUNDOS", 10)),
         webhook_secret=os.getenv("ZAVU_WEBHOOK_SECRET", ""),
     )
+    telegram = ConfigTelegram(
+        bot_token=os.getenv("TELEGRAM_BOT_TOKEN", ""),
+        webhook_secret=os.getenv("TELEGRAM_WEBHOOK_SECRET", ""),
+        timeout=float(_entero("TELEGRAM_TIMEOUT_SEGUNDOS", 10)),
+    )
     return Config(
         bd=bd,
         zavu=zavu,
+        telegram=telegram,
+        db_name_medicos=os.getenv("DB_NAME_MEDICOS", "mob_medicos"),
         entorno=os.getenv("MOB_ENTORNO", "desarrollo"),
         log_level=os.getenv("MOB_LOG_LEVEL", "INFO").upper(),
     )

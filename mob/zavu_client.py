@@ -157,19 +157,33 @@ def obtener_cliente(forzar_nuevo: bool = False) -> ClienteMensajeria:
     if _cliente is not None and not forzar_nuevo:
         return _cliente
 
-    config = obtener_config().zavu
-    if config.habilitado:
+    config = obtener_config()
+
+    # Telegram Bot API primero: es el contrato que sí conocemos y el que usa
+    # Mobb29_bot. Zavu queda como respaldo si alguien lo tiene bien cableado.
+    if config.telegram.habilitado:
+        from mob.telegram_client import ClienteTelegram
+
+        _cliente = ClienteTelegram(
+            bot_token=config.telegram.bot_token,
+            timeout=config.telegram.timeout,
+        )
+        logger.info("Cliente Telegram configurado: %r", _cliente)
+        return _cliente
+
+    if config.zavu.habilitado:
         _cliente = ClienteZavu(
-            api_url=config.api_url,
-            api_key=config.api_key,
-            canal=config.canal,
-            timeout=config.timeout,
+            api_url=config.zavu.api_url,
+            api_key=config.zavu.api_key,
+            canal=config.zavu.canal,
+            timeout=config.zavu.timeout,
         )
         logger.info("Cliente Zavu configurado: %r", _cliente)
-    else:
-        _cliente = ClienteDemo()
-        logger.warning(
-            "ZAVU_API_KEY no configurada: los mensajes se escriben al log y NO "
-            "se envían. Los casos quedarán en estado 'recibido'."
-        )
+        return _cliente
+
+    _cliente = ClienteDemo()
+    logger.warning(
+        "Sin TELEGRAM_BOT_TOKEN ni ZAVU_API_KEY: los mensajes se escriben al "
+        "log y NO se envían. Los casos quedarán en estado 'recibido'."
+    )
     return _cliente
